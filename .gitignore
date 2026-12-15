@@ -1,0 +1,24 @@
+# Raw Kaggle starter data & local virtualenvs (NEVER commit raw competition data!)
+raw_data/
+data/
+*.zip
+*.tar.gz
+*.csv
+*.parquet
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local keys / secrets / OS noise
+.env
+.env.*
+*.secret
+*.key
+.DS_Store
+*.log
+
+# Node / Web build artifacts
+node_modules/
+web/node_modules/
+web/dist/

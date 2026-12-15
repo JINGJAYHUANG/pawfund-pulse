@@ -1,0 +1,383 @@
+{
+  "project": "PawFund Pulse",
+  "competition": "petfinder-ai-fur-good",
+  "data_source": "synthetic_schema_benchmark",
+  "data_notes": "Official Kaggle starter CSVs not yet downloaded (requires accepting rules at https://www.kaggle.com/competitions/petfinder-ai-fur-good/rules). Running documented exact-schema synthetic calibration benchmark.",
+  "dataset_summary": {
+    "rows": 14993,
+    "unique_rescuers": 3590,
+    "cv_scheme": "5-Fold StratifiedGroupKFold(group=RescuerID, zero group overlap verified)",
+    "slow_adoption_rate_speed4": 0.281,
+    "class_distribution": {
+      "0": 405,
+      "1": 3089,
+      "2": 4032,
+      "3": 3254,
+      "4": 4213
+    }
+  },
+  "baseline_ladder": [
+    {
+      "model": "M0_DummyPrior",
+      "qwk_nested_oof": 0.0,
+      "macro_f1": 0.0713,
+      "multiclass_logloss": 1.4645,
+      "slow_adoption_roc_auc": 0.4997,
+      "slow_adoption_pr_auc": 0.2809,
+      "slow_adoption_brier_raw": 0.202,
+      "slow_adoption_brier_calibrated": 0.202,
+      "slow_adoption_ece_calibrated": 0.0
+    },
+    {
+      "model": "M1_LogisticLinear",
+      "qwk_nested_oof": 0.4655,
+      "macro_f1": 0.3114,
+      "multiclass_logloss": 1.3268,
+      "slow_adoption_roc_auc": 0.7564,
+      "slow_adoption_pr_auc": 0.5694,
+      "slow_adoption_brier_raw": 0.1657,
+      "slow_adoption_brier_calibrated": 0.1658,
+      "slow_adoption_ece_calibrated": 0.0059
+    },
+    {
+      "model": "M2_LightGBM_Full",
+      "qwk_nested_oof": 0.465,
+      "macro_f1": 0.3108,
+      "multiclass_logloss": 1.3335,
+      "slow_adoption_roc_auc": 0.7538,
+      "slow_adoption_pr_auc": 0.5651,
+      "slow_adoption_brier_raw": 0.1665,
+      "slow_adoption_brier_calibrated": 0.1666,
+      "slow_adoption_ece_calibrated": 0.0053
+    },
+    {
+      "model": "M3_XGBoost_Full",
+      "qwk_nested_oof": 0.4606,
+      "macro_f1": 0.3071,
+      "multiclass_logloss": 1.3339,
+      "slow_adoption_roc_auc": 0.7539,
+      "slow_adoption_pr_auc": 0.5649,
+      "slow_adoption_brier_raw": 0.1667,
+      "slow_adoption_brier_calibrated": 0.1665,
+      "slow_adoption_ece_calibrated": 0.0047
+    },
+    {
+      "model": "M4_CalibratedEnsemble",
+      "qwk_nested_oof": 0.4651,
+      "macro_f1": 0.3121,
+      "multiclass_logloss": 1.3257,
+      "slow_adoption_roc_auc": 0.7569,
+      "slow_adoption_pr_auc": 0.5704,
+      "slow_adoption_brier_raw": 0.1656,
+      "slow_adoption_brier_calibrated": 0.1656,
+      "slow_adoption_ece_calibrated": 0.005
+    }
+  ],
+  "ensemble_oof_weights_lin_lgb_xgb": [
+    [
+      0.7276,
+      0.1321,
+      0.1403
+    ],
+    [
+      0.7325,
+      0.0713,
+      0.1962
+    ],
+    [
+      0.7305,
+      0.1938,
+      0.0758
+    ],
+    [
+      0.7442,
+      0.1426,
+      0.1132
+    ],
+    [
+      0.6536,
+      0.1091,
+      0.2372
+    ]
+  ],
+  "browser_pareto_model": {
+    "model": "M5_CompactBrowserLGBM_55x15 (Client-Side $0.00)",
+    "features_count": 29,
+    "slow_adoption_roc_auc": 0.7535,
+    "slow_adoption_pr_auc": 0.5631,
+    "slow_adoption_brier_raw": 0.1672,
+    "slow_adoption_brier_calibrated": 0.1667,
+    "slow_adoption_ece_calibrated": 0.005,
+    "auc_retention_vs_full_ensemble_pct": 99.55,
+    "raw_json_bytes": 36220,
+    "gzip_json_bytes": 6028,
+    "python_vs_treewalker_max_abs_diff": 1.21e-06
+  },
+  "subgroup_error_analysis": {
+    "species": [
+      {
+        "subgroup": "Cat",
+        "n": 6747,
+        "actual_slow_rate": 0.2429,
+        "pred_slow_mean": 0.2446,
+        "qwk": 0.4616,
+        "slow_roc_auc": 0.7569,
+        "slow_brier": 0.152
+      },
+      {
+        "subgroup": "Dog",
+        "n": 8246,
+        "actual_slow_rate": 0.3122,
+        "pred_slow_mean": 0.3107,
+        "qwk": 0.4532,
+        "slow_roc_auc": 0.7507,
+        "slow_brier": 0.1767
+      }
+    ],
+    "age_cohort": [
+      {
+        "subgroup": "25-72m Adult",
+        "n": 1271,
+        "actual_slow_rate": 0.5799,
+        "pred_slow_mean": 0.5884,
+        "qwk": 0.1286,
+        "slow_roc_auc": 0.6991,
+        "slow_brier": 0.2153
+      },
+      {
+        "subgroup": "7-24m Young",
+        "n": 4871,
+        "actual_slow_rate": 0.3543,
+        "pred_slow_mean": 0.352,
+        "qwk": 0.3031,
+        "slow_roc_auc": 0.6854,
+        "slow_brier": 0.2057
+      },
+      {
+        "subgroup": "<=6m Puppy/Kitten",
+        "n": 8681,
+        "actual_slow_rate": 0.186,
+        "pred_slow_mean": 0.1864,
+        "qwk": 0.3609,
+        "slow_roc_auc": 0.7142,
+        "slow_brier": 0.1362
+      },
+      {
+        "subgroup": ">72m Senior",
+        "n": 170,
+        "actual_slow_rate": 0.7941,
+        "pred_slow_mean": 0.7759,
+        "qwk": 0.0,
+        "slow_roc_auc": 0.7039,
+        "slow_brier": 0.1464
+      }
+    ],
+    "health": [
+      {
+        "subgroup": "Healthy",
+        "n": 14115,
+        "actual_slow_rate": 0.2657,
+        "pred_slow_mean": 0.2663,
+        "qwk": 0.4494,
+        "slow_roc_auc": 0.749,
+        "slow_brier": 0.1626
+      },
+      {
+        "subgroup": "Minor Injury",
+        "n": 767,
+        "actual_slow_rate": 0.515,
+        "pred_slow_mean": 0.5082,
+        "qwk": 0.332,
+        "slow_roc_auc": 0.7294,
+        "slow_brier": 0.211
+      },
+      {
+        "subgroup": "Serious Injury",
+        "n": 111,
+        "actual_slow_rate": 0.6036,
+        "pred_slow_mean": 0.5747,
+        "qwk": 0.1565,
+        "slow_roc_auc": 0.6516,
+        "slow_brier": 0.2269
+      }
+    ],
+    "fee_tier": [
+      {
+        "subgroup": "Free (RM 0)",
+        "n": 12328,
+        "actual_slow_rate": 0.2751,
+        "pred_slow_mean": 0.2757,
+        "qwk": 0.4665,
+        "slow_roc_auc": 0.7603,
+        "slow_brier": 0.1627
+      },
+      {
+        "subgroup": "Paid (>RM 0)",
+        "n": 2665,
+        "actual_slow_rate": 0.3081,
+        "pred_slow_mean": 0.3052,
+        "qwk": 0.4564,
+        "slow_roc_auc": 0.739,
+        "slow_brier": 0.1789
+      }
+    ],
+    "description_richness": [
+      {
+        "subgroup": "Empty/Short (<40ch)",
+        "n": 1309,
+        "actual_slow_rate": 0.3071,
+        "pred_slow_mean": 0.3081,
+        "qwk": 0.4199,
+        "slow_roc_auc": 0.7357,
+        "slow_brier": 0.1809
+      },
+      {
+        "subgroup": "Medium (40-200ch)",
+        "n": 13684,
+        "actual_slow_rate": 0.2785,
+        "pred_slow_mean": 0.2784,
+        "qwk": 0.469,
+        "slow_roc_auc": 0.7584,
+        "slow_brier": 0.1641
+      }
+    ],
+    "rescuer_volume": [
+      {
+        "subgroup": "Shelter (11+)",
+        "n": 6314,
+        "actual_slow_rate": 0.2856,
+        "pred_slow_mean": 0.2777,
+        "qwk": 0.4698,
+        "slow_roc_auc": 0.7612,
+        "slow_brier": 0.1643
+      },
+      {
+        "subgroup": "Small Rescue (3-10)",
+        "n": 5716,
+        "actual_slow_rate": 0.2813,
+        "pred_slow_mean": 0.2831,
+        "qwk": 0.4591,
+        "slow_roc_auc": 0.7525,
+        "slow_brier": 0.1675
+      },
+      {
+        "subgroup": "Solo (1-2 pets)",
+        "n": 2963,
+        "actual_slow_rate": 0.2707,
+        "pred_slow_mean": 0.2838,
+        "qwk": 0.4671,
+        "slow_roc_auc": 0.7555,
+        "slow_brier": 0.1646
+      }
+    ]
+  },
+  "milestone_allocation_examples": [
+    {
+      "archetype": "Senior Injured Mixed Dog (Unvaccinated, Selangor)",
+      "urgency": {
+        "urgency_score": 79,
+        "urgency_tier": "Critical Priority",
+        "feed_visibility_multiplier": 2.4
+      },
+      "milestones": [
+        {
+          "code": "deworm",
+          "title": "Deworming & Parasite Shield",
+          "amount_myr": 22,
+          "amount_usd": 5.0,
+          "priority_weight": 0.75,
+          "rationale": "Unconfirmed deworming status in rescue intake profile."
+        },
+        {
+          "code": "vaccine",
+          "title": "Core Vaccination Course",
+          "amount_myr": 67,
+          "amount_usd": 15.0,
+          "priority_weight": 0.9,
+          "rationale": "Core vaccine coverage reduces shelter outbreak risk and speeds adoption."
+        },
+        {
+          "code": "spay_neuter",
+          "title": "Spay / Neuter Clinic Voucher",
+          "amount_myr": 180,
+          "amount_usd": 40.0,
+          "priority_weight": 0.95,
+          "rationale": "Sterilized adult rescues show significantly faster adoption velocity."
+        },
+        {
+          "code": "vet_care",
+          "title": "Vet Injury Triage & Diagnostics",
+          "amount_myr": 245,
+          "amount_usd": 55.0,
+          "priority_weight": 1.0,
+          "rationale": "Documented injury/medical need requires dedicated clinic micro-sponsorship."
+        },
+        {
+          "code": "nutrition_month",
+          "title": "30-Day Senior / Extended-Stay Nutrition",
+          "amount_myr": 90,
+          "amount_usd": 20.0,
+          "priority_weight": 0.82,
+          "rationale": "High extended-stay triage risk (P=68%); stabilizes shelter food budget."
+        }
+      ]
+    },
+    {
+      "archetype": "Adult Domestic Cat (Needs Spay/Neuter, Penang)",
+      "urgency": {
+        "urgency_score": 31,
+        "urgency_tier": "Standard Care",
+        "feed_visibility_multiplier": 1.0
+      },
+      "milestones": [
+        {
+          "code": "spay_neuter",
+          "title": "Spay / Neuter Clinic Voucher",
+          "amount_myr": 135,
+          "amount_usd": 30.0,
+          "priority_weight": 0.95,
+          "rationale": "Sterilized adult rescues show significantly faster adoption velocity."
+        }
+      ]
+    },
+    {
+      "archetype": "Healthy Vaccinated Puppy (Fast Adoption, KL)",
+      "urgency": {
+        "urgency_score": 15,
+        "urgency_tier": "Standard Care",
+        "feed_visibility_multiplier": 1.0
+      },
+      "milestones": [
+        {
+          "code": "wellness_kit",
+          "title": "Adoption-Ready Wellness & Microchip Micro-Grant",
+          "amount_myr": 45,
+          "amount_usd": 10.0,
+          "priority_weight": 0.6,
+          "rationale": "Supports ongoing shelter intake readiness and microchip registration."
+        }
+      ]
+    }
+  ],
+  "unit_economics": {
+    "cohort_size_monthly_active_users": 1000,
+    "monthly_costs_usd": {
+      "static_hosting_cloudflare_pages": 0.0,
+      "ml_inference_client_side_browser": 0.0,
+      "edge_telemetry_and_d1_ledger": 0.18,
+      "total_infra_and_ai_cost_per_1k_users": 0.18
+    },
+    "expected_monthly_fundraising_usd": {
+      "assumed_donor_conversion_rate": 0.032,
+      "monthly_donors_per_1k_users": 32,
+      "avg_micro_milestone_usd": 14.0,
+      "direct_micro_sponsorships_usd": 448.0,
+      "sponsor_brand_matching_25pct_usd": 112.0,
+      "total_gross_raised_usd": 560.0,
+      "payment_gateway_fees_usd": 22.59,
+      "net_funds_reaching_shelters_usd": 537.23,
+      "infra_ai_cost_pct_of_raised": 0.0321,
+      "roi_raised_per_1_usd_infra_ai": 3111.1
+    }
+  }
+}

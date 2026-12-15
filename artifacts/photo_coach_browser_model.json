@@ -1,0 +1,113 @@
+{
+  "format": "pawfund-photo-coach-v1",
+  "data_source": "synthetic_schema_benchmark",
+  "attributes": [
+    "Subject Focus",
+    "Eyes",
+    "Face",
+    "Near",
+    "Action",
+    "Accessory",
+    "Group",
+    "Collage",
+    "Human",
+    "Occlusion",
+    "Info",
+    "Blur"
+  ],
+  "intercept": 34.112167,
+  "coefficients": [
+    1.273555,
+    4.533873,
+    4.050288,
+    4.075316,
+    -1.139292,
+    2.355581,
+    1.545883,
+    -2.429721,
+    1.312496,
+    -4.971902,
+    -4.846747,
+    -8.23101
+  ],
+  "actionable_coaching_rules": [
+    {
+      "attribute": "Blur",
+      "desired_value": 0,
+      "expected_pawpularity_uplift": 8.23,
+      "ci_95_low": 6.88,
+      "ci_95_high": 9.44,
+      "fix_title": "Eliminate Motion Blur / Soft Focus",
+      "tip": "Tap to focus on the pet's eyes in bright indirect daylight or steady your elbow before shooting."
+    },
+    {
+      "attribute": "Occlusion",
+      "desired_value": 0,
+      "expected_pawpularity_uplift": 4.97,
+      "ci_95_low": 4.01,
+      "ci_95_high": 5.95,
+      "fix_title": "Remove Cage Bars / Obstructions",
+      "tip": "Shoot through the open kennel door or against a clean blanket to remove foreground obstructions."
+    },
+    {
+      "attribute": "Info",
+      "desired_value": 0,
+      "expected_pawpularity_uplift": 4.85,
+      "ci_95_low": 3.29,
+      "ci_95_high": 6.19,
+      "fix_title": "Remove Heavy Text / Watermark Overlays",
+      "tip": "Upload the clean photo and let PawFund's care card display age, shelter, and milestone badges."
+    },
+    {
+      "attribute": "Eyes",
+      "desired_value": 1,
+      "expected_pawpularity_uplift": 4.53,
+      "ci_95_low": 3.68,
+      "ci_95_high": 5.23,
+      "fix_title": "Show Clear Eye Contact",
+      "tip": "Hold a squeaker or treat right above the lens so both eyes are sharp and clearly visible."
+    },
+    {
+      "attribute": "Near",
+      "desired_value": 1,
+      "expected_pawpularity_uplift": 4.08,
+      "ci_95_low": 2.93,
+      "ci_95_high": 5.15,
+      "fix_title": "Move Closer to Fill Frame",
+      "tip": "Step closer so the pet fills 55-75% of the frame rather than getting lost in shelter background."
+    },
+    {
+      "attribute": "Face",
+      "desired_value": 1,
+      "expected_pawpularity_uplift": 4.05,
+      "ci_95_low": 2.9,
+      "ci_95_high": 5.36,
+      "fix_title": "Center Full Face Frontally",
+      "tip": "Drop to the animal's eye level instead of shooting downward from standing height."
+    },
+    {
+      "attribute": "Collage",
+      "desired_value": 0,
+      "expected_pawpularity_uplift": 2.43,
+      "ci_95_low": 1.01,
+      "ci_95_high": 3.98,
+      "fix_title": "Use One Hero Portrait Instead of a Collage",
+      "tip": "Single crisp portraits outperform multi-panel collages in mobile discovery feeds."
+    },
+    {
+      "attribute": "Subject Focus",
+      "desired_value": 1,
+      "expected_pawpularity_uplift": 1.27,
+      "ci_95_low": -0.85,
+      "ci_95_high": 2.83,
+      "fix_title": "Keep Pet Crisp Against a Simple Background",
+      "tip": "Use Portrait mode or step 1m away from clutter so the pet pops cleanly."
+    }
+  ],
+  "client_side_onnx_vision_spec": {
+    "target_backbone": "MobileNetV3-Small (multi-task: Pawpularity regression + 12 composition logits)",
+    "quantization": "INT8 dynamic ONNX (<2.8 MB gzipped)",
+    "runtime": "onnxruntime-web (WASM, $0.00 inference cost, <120 ms CPU latency)",
+    "training_stage": "Runs on Kaggle Dual-T4 GPU inside public Notebook once competition data is accepted"
+  }
+}
