@@ -30,6 +30,11 @@ PAWFUND_DATA_DIR=/path/to/petfinder-ai-fur-good PYTHONPATH=. python3 ml/train_ph
 
 # Run offline schema verification + Python <-> JS ES-module bit-exact parity suite
 PYTHONPATH=. python3 tests/test_pipeline.py
+
+# Build & run the Phase-2 100% client-side interactive web portal & 1-line widget demo
+pnpm install
+pnpm --dir web build
+pnpm --dir web dev
 ```
 
 ## Repository Structure
@@ -43,6 +48,7 @@ ml/
   └── build_kaggle_notebook.py     # Reproducible Kaggle Notebook generator
 web-sdk/
   └── pawfundInference.js          # Pure zero-dependency browser ES module (1.11e-16 parity with Python)
+web/                               # Vite + React + TypeScript zero-server-cost portal, Canvas analyzer & 1-line widget.js
 notebooks/
   └── pawfund_pulse_kaggle_notebook.ipynb
 tests/
