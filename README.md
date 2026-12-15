@@ -2,11 +2,11 @@
 
 **PawFund Pulse** is an open-source, purely digital, client-side ML fundraising and photo-coaching engine built for **PetFinder.my — AI Fur Good**.
 
-Instead of a static "Donate Now" button or costly cloud LLM chains that burn more in API fees than shelters raise, PawFund Pulse runs compact, rigorously validated machine learning models **100% client-side in the user's browser (`$0.00` inference cost, `5.9 KB` gzipped tree bundle)**:
+Instead of a static "Donate Now" button or costly cloud LLM chains that burn more in API fees than shelters raise, PawFund Pulse runs compact, rigorously validated machine learning models **100% client-side in the user's browser (`$0.00` inference cost, `7.1 KB` gzipped tree + 5-class softmax bundle)**:
 
 1. **Model A — Adoption-Urgency & Clinical Triage (`ml/train_triage_pipeline.py`):**
    - Strictly validated with **5-Fold `StratifiedGroupKFold(group=RescuerID)`** (zero rescuer leakage, in-fold TF-IDF/SVD, nested out-of-fold QWK thresholds, out-of-fold Platt probability calibration).
-   - Benchmarks an honest 5-model ladder (`DummyPrior` → `LogisticLinear` → `LightGBM` → `XGBoost` → `CalibratedEnsemble`) plus an explicit **Accuracy vs. Deployment-Cost Pareto Model** (`CompactBrowserLGBM`, 65 shallow trees × 15 leaves, **`5.9 KB` gzipped**, bit-exact **`1.11e-16`** parity vs Python in `web-sdk/pawfundInference.js`).
+   - Benchmarks an honest 5-model ladder (`DummyPrior` → `LogisticLinear` → `LightGBM` → `XGBoost` → `CalibratedEnsemble`) plus an explicit **Accuracy vs. Deployment-Cost Pareto Model** (`CompactBrowserLGBM`, 65 shallow trees × 15 leaves + trained 5-class `AdoptionSpeed` softmax head, **`7.1 KB` gzipped**, bit-exact **`1.11e-16`** binary / **`1.59e-08`** 5-class parity vs Python in `web-sdk/pawfundInference.js`).
    - Maps calibrated slow-adoption risk `P(AdoptionSpeed == 4)` and clinical intake gaps (`Vaccinated`, `Dewormed`, `Sterilized`, `Health`) into transparent Malaysian shelter **Care Milestones** (`$5` Deworming, `$15` Core Vaccine, `$30–$40` Spay/Neuter, `$55–$100` Vet Care) and boosts forgotten senior/injured/extended-stay animals in discovery feeds.
 2. **Model B — Pawpularity Actionable Photo-Coach (`ml/train_photo_coach.py`):**
    - Evaluates PetFinder.my's 12 visual composition flags (`Blur`, `Eyes`, `Face`, `Near`, `Occlusion`, `Info`, `Collage`, etc.) with 200-resample bootstrap 95% confidence intervals to coach rescuers with exact `+Pawpularity` uplift estimates (paired with a `< 2.8 MB` INT8 MobileNetV3-Small ONNX Web vision hook for GPU Kaggle Notebook training).
