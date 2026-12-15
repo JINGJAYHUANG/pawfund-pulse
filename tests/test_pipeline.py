@@ -14,7 +14,9 @@ Asserts:
 from __future__ import annotations
 
 import json
+import os
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -25,7 +27,6 @@ from ml.economics_and_safeguards import (
     score_pledge_abuse_risk,
 )
 from ml.schema import generate_synthetic_adoption_df, load_sentiment_features
-from ml.train_pawpularity_onnx import MAX_INT8_ONNX_BYTES, run_vision_pipeline
 from ml.train_photo_coach import run_photo_coach_pipeline
 from ml.train_triage_pipeline import (
     eval_exported_lgbm_binary,
@@ -129,11 +130,17 @@ def main() -> None:
     )
     assert len(ms) >= 4
 
-    # 6. ONNX Vision Multi-Task Contract & <2.8 MB INT8 Budget Verification
-    vision_manifest = run_vision_pipeline(data_dir=None, out_dir=art, dry_run=True)
+    # 6. ONNX Vision Multi-Task Contract & <2.8 MB INT8 Budget Verification (isolated subprocess to avoid dual-libomp conflicts)
+    vision_env = {**os.environ, "PYTHONPATH": str(root)}
+    subprocess.check_call(
+        [sys.executable, str(root / "ml/train_pawpularity_onnx.py"), "--dry-run-verify", "--out-dir", str(art)],
+        cwd=str(root),
+        env=vision_env,
+    )
+    vision_manifest = json.loads((art / "onnx_vision_manifest.json").read_text(encoding="utf-8"))
     vsz = vision_manifest["size_and_latency"]
     assert vsz["within_2p8mb_budget"] is True
-    assert vsz["estimated_int8_onnx_bytes"] < MAX_INT8_ONNX_BYTES
+    assert vsz["estimated_int8_onnx_bytes"] < 2_800_000
     assert vision_manifest["input_spec"]["shape"] == [1, 3, 224, 224]
     assert len(vision_manifest["output_spec"]["attr_logits"]["attributes"]) == 12
 

@@ -65,7 +65,7 @@
     "estimated_int8_onnx_bytes": 1212305,
     "hard_budget_bytes": 2800000,
     "within_2p8mb_budget": true,
-    "verified_cpu_forward_ms": 169.92
+    "verified_cpu_forward_ms": 145.92
   },
   "export_status": {
     "exported": false,
