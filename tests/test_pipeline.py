@@ -25,6 +25,7 @@ from ml.economics_and_safeguards import (
     score_pledge_abuse_risk,
 )
 from ml.schema import generate_synthetic_adoption_df, load_sentiment_features
+from ml.train_pawpularity_onnx import MAX_INT8_ONNX_BYTES, run_vision_pipeline
 from ml.train_photo_coach import run_photo_coach_pipeline
 from ml.train_triage_pipeline import (
     eval_exported_lgbm_binary,
@@ -128,11 +129,31 @@ def main() -> None:
     )
     assert len(ms) >= 4
 
+    # 6. ONNX Vision Multi-Task Contract & <2.8 MB INT8 Budget Verification
+    vision_manifest = run_vision_pipeline(data_dir=None, out_dir=art, dry_run=True)
+    vsz = vision_manifest["size_and_latency"]
+    assert vsz["within_2p8mb_budget"] is True
+    assert vsz["estimated_int8_onnx_bytes"] < MAX_INT8_ONNX_BYTES
+    assert vision_manifest["input_spec"]["shape"] == [1, 3, 224, 224]
+    assert len(vision_manifest["output_spec"]["attr_logits"]["attributes"]) == 12
+
+    # 7. Kaggle Writeup Blueprint Word-Cap (<= 1,400 words) & Zero Synthetic Leakage Gate
+    writeup_path = root / "writeup/kaggle_writeup_template.md"
+    assert writeup_path.is_file(), "Missing writeup/kaggle_writeup_template.md"
+    writeup_text = writeup_path.read_text(encoding="utf-8")
+    word_count = len(writeup_text.split())
+    assert 600 <= word_count <= 1400, f"Writeup word count out of safe <=1400 bounds: {word_count}"
+    assert "[PENDING_OFFICIAL_KAGGLE_CV_" in writeup_text
+    for syn_num in ("0.4651", "0.7569", "0.7535", "18.6708", "8.23"):
+        assert syn_num not in writeup_text, f"Synthetic CV number {syn_num} leaked into writeup template!"
+
     print(
-        f"✅ ALL PAWFUND PULSE PHASE-1 TESTS PASSED | "
+        f"✅ ALL PAWFUND PULSE TESTS PASSED | "
         f"Py↔JS binary_diff={node_diff:.2e} speed5_diff={speed_diff:.2e} | "
-        f"BrowserLGBM={bm['gzip_json_bytes']/1024:.1f} KB gz ({bm['auc_retention_vs_full_ensemble_pct']}% AUC retained) | "
-        f"Cost/1k users=${econ['monthly_costs_usd']['total_infra_and_ai_cost_per_1k_users']:.2f}/mo"
+        f"BrowserLGBM={bm['gzip_json_bytes']/1024:.1f} KB gz ({bm['auc_retention_vs_full_ensemble_pct']}% AUC) | "
+        f"Vision={vision_manifest['backbone']} (~{vsz['estimated_int8_onnx_bytes']/1e6:.2f} MB INT8 <2.8 MB) | "
+        f"Writeup={word_count}w (<=1400w PASS, 0 synthetic CV leaks) | "
+        f"Cost/1k=${econ['monthly_costs_usd']['total_infra_and_ai_cost_per_1k_users']:.2f}/mo"
     )
 
 

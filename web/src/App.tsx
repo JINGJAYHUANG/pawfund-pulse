@@ -1,12 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  analyzeImageInBrowser,
-  CanvasAnalysisMetrics,
   DEFAULT_PHOTO_FLAGS,
   PhotoAttrFlags,
   renderSyntheticPhotoSample,
   SyntheticSampleKey,
 } from './lib/canvasPhotoAnalyzer';
+import {
+  analyzePhotoWithVisionRuntime,
+  visionManifestMeta,
+  VisionRuntimeResult,
+} from './lib/onnxPhotoCoach';
 import {
   AbuseRiskInput,
   calculateUnitEconomics,
@@ -62,17 +65,18 @@ export function App() {
   const [photoFlags, setPhotoFlags] = useState<PhotoAttrFlags>({ ...DEFAULT_PHOTO_FLAGS });
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string>('');
   const [photoSampleLabel, setPhotoSampleLabel] = useState<string>('Synthetic: Blurry Kennel Shot');
-  const [canvasMetrics, setCanvasMetrics] = useState<CanvasAnalysisMetrics | null>(null);
+  const [visionRuntime, setVisionRuntime] = useState<VisionRuntimeResult | null>(null);
   const photoCoach = useMemo(() => evaluatePhotoFlags(photoFlags), [photoFlags]);
 
-  // Run real client-side canvas analysis on initial synthetic kennel sample
+  // Run real client-side 224x224 NCHW tensor preprocess + ONNX/Canvas analysis
   const runSyntheticSample = (key: SyntheticSampleKey, label: string) => {
     const canvas = renderSyntheticPhotoSample(key);
-    const metrics = analyzeImageInBrowser(canvas);
     setPhotoPreviewUrl(canvas.toDataURL('image/png'));
     setPhotoSampleLabel(label);
-    setCanvasMetrics(metrics);
-    setPhotoFlags(metrics.inferredFlags);
+    void analyzePhotoWithVisionRuntime(canvas).then((res) => {
+      setVisionRuntime(res);
+      setPhotoFlags(res.inferredFlags);
+    });
   };
 
   useEffect(() => {
@@ -88,11 +92,12 @@ export function App() {
       if (!dataUrl) return;
       const img = new Image();
       img.onload = () => {
-        const metrics = analyzeImageInBrowser(img);
         setPhotoPreviewUrl(dataUrl);
         setPhotoSampleLabel(`Fresh Upload: ${file.name}`);
-        setCanvasMetrics(metrics);
-        setPhotoFlags(metrics.inferredFlags);
+        void analyzePhotoWithVisionRuntime(img).then((res) => {
+          setVisionRuntime(res);
+          setPhotoFlags(res.inferredFlags);
+        });
       };
       img.src = dataUrl;
     };
@@ -543,13 +548,30 @@ export function App() {
               <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 6 }}>
                 <strong>{photoSampleLabel}</strong>
               </div>
-              {canvasMetrics ? (
-                <div className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)', marginTop: 4 }}>
-                  Sharpness(LapVar): {canvasMetrics.laplacianVariance} · Lum: {canvasMetrics.meanLuminance} ·
-                  CenterRatio: {canvasMetrics.centerContrastRatio}× · BannerEdge: {canvasMetrics.bannerEdgeDensity}{' '}
-                  ({canvasMetrics.elapsedMs} ms)
+              {visionRuntime ? (
+                <div className="meter-box" style={{ marginTop: 8, marginBottom: 0, padding: '8px 10px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 4 }}>
+                    <strong style={{ fontSize: 11.5 }}>Client Vision Telemetry</strong>
+                    <span className={`tag ${visionRuntime.weightsReady ? '' : 'warn'}`} style={{ fontSize: 10 }}>
+                      {visionRuntime.weightsReady ? 'ONNX WASM INT8' : 'Canvas Fallback · ONNX Ready'}
+                    </span>
+                  </div>
+                  <div className="mono" style={{ fontSize: 10.5, color: 'var(--ink-muted)', lineHeight: 1.45 }}>
+                    Backbone: {visionRuntime.backbone} (~{visionRuntime.estimatedInt8Mb} MB INT8)
+                    <br />
+                    Tensor: {visionRuntime.inputTensorShape} ({visionRuntime.tensorPreprocessMs.toFixed(1)} ms) ·
+                    Total: {visionRuntime.totalElapsedMs.toFixed(1)} ms · $0.00 / 1k API
+                    <br />
+                    LapVar: {visionRuntime.canvasMetrics.laplacianVariance} · Lum:{' '}
+                    {visionRuntime.canvasMetrics.meanLuminance} · Center:{' '}
+                    {visionRuntime.canvasMetrics.centerContrastRatio}×
+                  </div>
                 </div>
-              ) : null}
+              ) : (
+                <div className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)', marginTop: 6 }}>
+                  Target: {visionManifestMeta.backbone} (&lt;2.8 MB INT8 ONNX)
+                </div>
+              )}
             </div>
 
             <div>

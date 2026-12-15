@@ -44,11 +44,16 @@ ml/
   ├── schema.py                    # Exact 24-col Adoption & 14-col Pawpularity schemas + Kaggle resolver
   ├── train_triage_pipeline.py     # 5-fold StratifiedGroupKFold(RescuerID), ladder, error slices, JSON tree export
   ├── train_photo_coach.py         # 5-fold Pawpularity photo coach + 95% bootstrap counterfactual uplift CIs
+  ├── train_pawpularity_onnx.py    # PyTorch MobileNetV3-Small multi-task vision trainer & <2.8 MB INT8 ONNX exporter
   ├── economics_and_safeguards.py  # Malaysian shelter Care Milestones, anti-bot risk engine & unit economics
   └── build_kaggle_notebook.py     # Reproducible Kaggle Notebook generator
 web-sdk/
   └── pawfundInference.js          # Pure zero-dependency browser ES module (1.11e-16 parity with Python)
-web/                               # Vite + React + TypeScript zero-server-cost portal, Canvas analyzer & 1-line widget.js
+web/                               # Vite + React + TypeScript portal, ONNX-Web/Canvas analyzer & 1-line widget.js
+writeup/
+  └── kaggle_writeup_template.md   # <=1,400-word Kaggle Writeup blueprint (0 synthetic CV leakage enforced by test)
+scripts/
+  └── render_demo_video.mjs        # 1-command reproducible 1080p walkthrough renderer (<=165s)
 notebooks/
   └── pawfund_pulse_kaggle_notebook.ipynb
 tests/
