@@ -222,9 +222,18 @@ def add_hud(page, chapter, caption):
             const hud = document.createElement('div');
             hud.id = 'pf-demo-hud';
             hud.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:linear-gradient(180deg,rgba(13,36,30,0),rgba(13,36,30,0.96) 26%);padding:24px 40px 16px;display:flex;align-items:center;justify-content:space-between;gap:18px;border-top:1px solid rgba(74,222,128,0.45);font-family:-apple-system,BlinkMacSystemFont,sans-serif;';
-            hud.innerHTML = '<span style="font-family:ui-monospace,Menlo,monospace;font-size:15px;font-weight:700;color:#081c16;background:#4ade80;padding:6px 14px;border-radius:8px;white-space:nowrap;">' + chapter + '</span>'
-              + '<span style="font-size:18px;font-weight:600;color:#f5faf7;flex:1;">' + caption + '</span>'
-              + '<span style="font-family:ui-monospace,Menlo,monospace;font-size:14px;color:#fbbf24;white-space:nowrap;">$0.00 Inference · $0.18 / 1k MAU</span>';
+            const ch = document.createElement('span');
+            ch.style.cssText = 'font-family:ui-monospace,Menlo,monospace;font-size:15px;font-weight:700;color:#081c16;background:#4ade80;padding:6px 14px;border-radius:8px;white-space:nowrap;';
+            ch.textContent = chapter;
+            const cap = document.createElement('span');
+            cap.style.cssText = 'font-size:18px;font-weight:600;color:#f5faf7;flex:1;';
+            cap.textContent = caption;
+            const rt = document.createElement('span');
+            rt.style.cssText = 'font-family:ui-monospace,Menlo,monospace;font-size:14px;color:#fbbf24;white-space:nowrap;';
+            rt.textContent = '$0.00 Inference · $0.18 / 1k MAU';
+            hud.appendChild(ch);
+            hud.appendChild(cap);
+            hud.appendChild(rt);
             document.body.appendChild(hud);
         }""",
         [chapter, caption],
