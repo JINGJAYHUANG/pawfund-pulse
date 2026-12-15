@@ -305,19 +305,44 @@ def _compact_lgbm_tree(node: dict[str, Any]) -> dict[str, Any]:
 
 
 def export_browser_lgbm_binary(
-    booster: lgb.Booster, platt_coef: float, platt_intercept: float
+    booster: lgb.Booster,
+    platt_coef: float,
+    platt_intercept: float,
+    speed_scaler: StandardScaler,
+    speed_clf: LogisticRegression,
 ) -> dict[str, Any]:
-    """Exports LightGBM binary classifier trees + Platt calibrator for bit-exact JS execution."""
+    """Exports LightGBM binary trees + Platt calibrator + trained 5-class Speed head for bit-exact JS execution."""
     dump = booster.dump_model()
     trees = [_compact_lgbm_tree(t["tree_structure"]) for t in dump["tree_info"]]
     return {
-        "format": "pawfund-lgbm-binary-v1",
+        "format": "pawfund-lgbm-binary-v2",
         "features": PORTABLE_FEATURES,
         "num_trees": len(trees),
         "platt_coef": round(float(platt_coef), 6),
         "platt_intercept": round(float(platt_intercept), 6),
         "trees": trees,
+        "multiclass_speed_head": {
+            "classes": [0, 1, 2, 3, 4],
+            "mean": [round(float(x), 8) for x in speed_scaler.mean_],
+            "scale": [round(float(x), 8) for x in speed_scaler.scale_],
+            "coef": [[round(float(v), 8) for v in row] for row in speed_clf.coef_],
+            "intercept": [round(float(v), 8) for v in speed_clf.intercept_],
+        },
     }
+
+
+def eval_exported_multiclass_head(bundle: dict[str, Any], X_mat: np.ndarray) -> np.ndarray:
+    """Pure Python mirror of browser JS 5-class softmax head (verifies bit-exact parity!)."""
+    head = bundle["multiclass_speed_head"]
+    mean = np.array(head["mean"], dtype=np.float64)
+    scale = np.array(head["scale"], dtype=np.float64)
+    coef = np.array(head["coef"], dtype=np.float64)
+    intercept = np.array(head["intercept"], dtype=np.float64)
+    Z = (X_mat.astype(np.float64) - mean) / np.where(scale == 0.0, 1.0, scale)
+    logits = Z @ coef.T + intercept
+    logits -= logits.max(axis=1, keepdims=True)
+    exps = np.exp(logits)
+    return exps / exps.sum(axis=1, keepdims=True)
 
 
 def eval_exported_lgbm_binary(bundle: dict[str, Any], X_mat: np.ndarray) -> np.ndarray:
@@ -453,7 +478,7 @@ def run_triage_pipeline(
         xgb_clf.fit(X_tr_full, y[tr])
         oof_xgb_full[va] = xgb_clf.predict_proba(X_va_full)
 
-        # Compact Browser-Portable Binary Triage LightGBM (55 shallow trees -> <10 KB gzipped!)
+        # Compact Browser-Portable Binary Triage LightGBM (65 shallow trees -> <10 KB gzipped!)
         b_clf = lgb.LGBMClassifier(
             objective="binary",
             n_estimators=65,
@@ -519,7 +544,7 @@ def run_triage_pipeline(
     ladder = [{k: v for k, v in row.items() if not k.startswith("_")} for row in ladder_raw]
 
     browser_metrics = {
-        "model": "M5_CompactBrowserLGBM_55x15 (Client-Side $0.00)",
+        "model": "M5_CompactBrowserLGBM_65x15 (Client-Side $0.00)",
         "features_count": len(PORTABLE_FEATURES),
         "slow_adoption_roc_auc": round(float(roc_auc_score(y_slow, oof_lgb_browser_p4)), 4),
         "slow_adoption_pr_auc": round(float(average_precision_score(y_slow, oof_lgb_browser_p4)), 4),
@@ -557,19 +582,32 @@ def run_triage_pipeline(
     final_platt = LogisticRegression(C=10.0)
     final_platt.fit(np.log(p_oof_clip / (1.0 - p_oof_clip)).reshape(-1, 1), y_slow)
 
+    # Train final deployable 5-class portable AdoptionSpeed head (exact softmax in browser <2 KB!)
+    final_speed_scaler = StandardScaler()
+    X_port_scaled = final_speed_scaler.fit_transform(X_port_np)
+    final_speed_clf = LogisticRegression(C=0.5, max_iter=500)
+    final_speed_clf.fit(X_port_scaled, y)
+
     browser_model_json = export_browser_lgbm_binary(
         final_browser_clf.booster_,
         float(final_platt.coef_[0][0]),
         float(final_platt.intercept_[0]),
+        final_speed_scaler,
+        final_speed_clf,
     )
 
-    # Verify strict numerical parity (Python LightGBM+Platt vs exported JSON tree-walker)
+    # Verify strict numerical parity (Python LightGBM+Platt & 5-class head vs exported JSON evaluators)
     sample_X = X_port_np[:250]
     py_raw = np.clip(final_browser_clf.predict_proba(sample_X)[:, 1], 1e-6, 1.0 - 1e-6)
     py_cal = final_platt.predict_proba(np.log(py_raw / (1.0 - py_raw)).reshape(-1, 1))[:, 1]
     js_mirror_cal = eval_exported_lgbm_binary(browser_model_json, sample_X)
     max_parity_diff = float(np.max(np.abs(py_cal - js_mirror_cal)))
     assert max_parity_diff < 1e-4, f"Browser tree parity drift too large: {max_parity_diff}"
+
+    py_speed = final_speed_clf.predict_proba(final_speed_scaler.transform(sample_X))
+    js_mirror_speed = eval_exported_multiclass_head(browser_model_json, sample_X)
+    max_speed_parity_diff = float(np.max(np.abs(py_speed - js_mirror_speed)))
+    assert max_speed_parity_diff < 1e-6, f"Browser 5-class speed head drift too large: {max_speed_parity_diff}"
 
     # Sample milestone & urgency demonstration on 3 synthetic intake archetypes (0 real Kaggle rows!)
     demo_cases = [
@@ -649,6 +687,7 @@ def run_triage_pipeline(
             "raw_json_bytes": len(bundle_bytes),
             "gzip_json_bytes": gz_bytes,
             "python_vs_treewalker_max_abs_diff": round(max_parity_diff, 8),
+            "python_vs_speed_head_max_abs_diff": round(max_speed_parity_diff, 8),
         },
         "subgroup_error_analysis": error_slices,
         "milestone_allocation_examples": demo_outputs,

@@ -101,7 +101,7 @@
     ]
   ],
   "browser_pareto_model": {
-    "model": "M5_CompactBrowserLGBM_55x15 (Client-Side $0.00)",
+    "model": "M5_CompactBrowserLGBM_65x15 (Client-Side $0.00)",
     "features_count": 29,
     "slow_adoption_roc_auc": 0.7535,
     "slow_adoption_pr_auc": 0.5631,
@@ -109,9 +109,10 @@
     "slow_adoption_brier_calibrated": 0.1667,
     "slow_adoption_ece_calibrated": 0.005,
     "auc_retention_vs_full_ensemble_pct": 99.55,
-    "raw_json_bytes": 36220,
-    "gzip_json_bytes": 6028,
-    "python_vs_treewalker_max_abs_diff": 1.21e-06
+    "raw_json_bytes": 38564,
+    "gzip_json_bytes": 7294,
+    "python_vs_treewalker_max_abs_diff": 1.21e-06,
+    "python_vs_speed_head_max_abs_diff": 4e-08
   },
   "subgroup_error_analysis": {
     "species": [

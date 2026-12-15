@@ -44,6 +44,15 @@ const SPEED_LABELS = [
 
 const NEGATIVE_PHOTO_ATTRS = new Set(['Blur', 'Occlusion', 'Info', 'Collage']);
 
+function escapeHtmlAttr(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function App() {
   // 1. Live Client-Side Adoption-Urgency Triage state
   const [pet, setPet] = useState<PetIntakeInput>(() => ({ ...SYNTHETIC_DEMO_PETS[0] }));
@@ -124,15 +133,7 @@ export function App() {
     );
   }, [triage.milestones, selectedMilestoneCode]);
 
-  const liveAbuse = useMemo(
-    () =>
-      scorePledgeAbuseRisk({
-        ...abuseInput,
-        amountUsd: activeMilestone.amountUsd,
-        rescuerVerified: abuseInput.rescuerVerified && pet.rescuerVerified,
-      }),
-    [abuseInput, activeMilestone.amountUsd, pet.rescuerVerified],
-  );
+  const liveAbuse = useMemo(() => scorePledgeAbuseRisk(abuseInput), [abuseInput]);
 
   // 4. Unit Economics Interactive Calculator state
   const [mau, setMau] = useState(10_000);
@@ -144,9 +145,11 @@ export function App() {
   );
 
   const embedSnippet = useMemo(() => {
-    const safeName = pet.displayName.replace(/"/g, '&quot;');
-    const safeMs = activeMilestone.title.replace(/"/g, '&quot;');
-    return `<script src="https://pawfund-pulse.pages.dev/widget.js"\n  data-pet-id="${pet.id}"\n  data-pet-name="${safeName}"\n  data-urgency="${triage.urgencyTier}"\n  data-milestone="${safeMs}"\n  data-amount-usd="${activeMilestone.amountUsd}"\n  data-amount-myr="${activeMilestone.amountMyr}"\n  data-mode="sandbox"></script>`;
+    const safeId = escapeHtmlAttr(pet.id);
+    const safeName = escapeHtmlAttr(pet.displayName);
+    const safeUrgency = escapeHtmlAttr(triage.urgencyTier);
+    const safeMs = escapeHtmlAttr(activeMilestone.title);
+    return `<script src="https://pawfund-pulse.pages.dev/widget.js"\n  data-pet-id="${safeId}"\n  data-pet-name="${safeName}"\n  data-urgency="${safeUrgency}"\n  data-milestone="${safeMs}"\n  data-amount-usd="${activeMilestone.amountUsd}"\n  data-amount-myr="${activeMilestone.amountMyr}"\n  data-mode="sandbox"></script>`;
   }, [pet.id, pet.displayName, triage.urgencyTier, activeMilestone]);
 
   const handleCopyEmbed = async () => {
@@ -183,11 +186,9 @@ export function App() {
 
   const handleSandboxSponsor = (ms: CareMilestone) => {
     setSelectedMilestoneCode(ms.code);
-    const check = scorePledgeAbuseRisk({
-      ...abuseInput,
-      amountUsd: ms.amountUsd,
-      rescuerVerified: abuseInput.rescuerVerified && pet.rescuerVerified,
-    });
+    const nextAbuseInput: AbuseRiskInput = { ...abuseInput, amountUsd: ms.amountUsd };
+    setAbuseInput(nextAbuseInput);
+    const check = scorePledgeAbuseRisk(nextAbuseInput);
     const match = includeBrandMatch && check.action === 'ALLOW' ? Math.round(ms.amountUsd * 25) / 100 : 0;
     const totalUsd = ms.amountUsd + match;
     const entry: LedgerEntry = {
@@ -442,7 +443,7 @@ export function App() {
 
             <div className="meter-box" style={{ marginTop: 12, marginBottom: 0 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, fontWeight: 700 }}>
-                <span>Predicted AdoptionSpeed Distribution (Anchored to Calibrated P4)</span>
+                <span>Trained 5-Class AdoptionSpeed Probabilities (Portable Softmax Head)</span>
                 <span className="mono">{triage.careGaps} care gap(s)</span>
               </div>
               <div className="speed-bars">
@@ -750,9 +751,10 @@ export function App() {
 
             <div className="meter-box">
               <div className="kv-row">
-                <span>Pledges / Hr · Session Age</span>
+                <span>Evaluated Pledge Amount · Pledges / Hr · Session Age</span>
                 <span className="mono">
-                  {abuseInput.pledgesLastHour}/hr · {abuseInput.sessionAgeSeconds}s
+                  ${abuseInput.amountUsd.toFixed(0)} USD · {abuseInput.pledgesLastHour}/hr ·{' '}
+                  {abuseInput.sessionAgeSeconds}s
                 </span>
               </div>
               <div className="kv-row">

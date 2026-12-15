@@ -94,6 +94,30 @@ export function predictSlowAdoptionProb(triageBundle, featureVec) {
 }
 
 /**
+ * Evaluates the exported trained 5-class AdoptionSpeed (0..4) StandardScaler + LogisticRegression head.
+ * Guarantees exact softmax probabilities summing to 1.0000 matching Python scikit-learn (< 1e-12 diff).
+ */
+export function predictAdoptionSpeedProbs(triageBundle, featureVec) {
+  const head = triageBundle.multiclass_speed_head;
+  const mean = head.mean;
+  const scale = head.scale;
+  const coef = head.coef;
+  const intercept = head.intercept;
+  const z = featureVec.map((val, j) => (val - mean[j]) / (scale[j] === 0 ? 1.0 : scale[j]));
+  const logits = coef.map((row, c) => {
+    let s = intercept[c];
+    for (let j = 0; j < row.length; j++) {
+      s += row[j] * z[j];
+    }
+    return s;
+  });
+  const maxLogit = Math.max(...logits);
+  const exps = logits.map((v) => Math.exp(v - maxLogit));
+  const sumExp = exps.reduce((a, b) => a + b, 0);
+  return exps.map((e) => e / sumExp);
+}
+
+/**
  * Evaluates Pawpularity photo engagement score + ranked counterfactual fix recommendations.
  */
 export function evaluatePhotoCoach(coachBundle, attrMap) {

@@ -29,7 +29,7 @@ def build_notebook(out_path: Path) -> None:
 
 - **Zero Scraping:** Uses ONLY the official `petfinder-ai-fur-good` Kaggle starter datasets (`/kaggle/input/petfinder-ai-fur-good/`).
 - **Zero Rescuer Leakage:** Every split groups strictly by `RescuerID`, with in-fold TF-IDF/SVD, out-of-fold Platt probability calibration, and nested out-of-fold QWK threshold fitting.
-- **Pareto Deployment Analysis:** Benchmarks Full Research Ensemble (`LightGBM + XGBoost + TF-IDF SVD`) against our Compact Client-Side Browser `LightGBM` (`55 trees × 15 leaves`) exported bit-for-bit to pure browser JSON.""",
+- **Pareto Deployment Analysis:** Benchmarks Full Research Ensemble (`LightGBM + XGBoost + TF-IDF SVD`) against our Compact Client-Side Browser `LightGBM` (`65 trees × 15 leaves` + trained 5-class `AdoptionSpeed` linear head) exported bit-for-bit to pure browser JSON.""",
         ),
         make_cell(
             "code",

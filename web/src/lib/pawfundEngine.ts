@@ -12,6 +12,7 @@ import photoCoachReportRaw from '@artifacts/photo_coach_cv_report.json';
 import {
   evaluatePhotoCoach,
   extractPortableFeatureVector,
+  predictAdoptionSpeedProbs,
   predictSlowAdoptionProb,
 } from '@sdk/pawfundInference.js';
 import type { PhotoAttrFlags } from './canvasPhotoAnalyzer';
@@ -52,7 +53,7 @@ export interface CareMilestone {
 
 export interface TriageEvaluation {
   slowAdoptionProb: number;
-  adoptionSpeedProbs: number[]; // Derived calibrated ordinal distribution [0..4] for UI breakdown
+  adoptionSpeedProbs: number[]; // Trained 5-class StandardScaler + LogisticRegression softmax head [0..4]
   urgencyScore: number;
   urgencyTier: 'Critical Priority' | 'Elevated Priority' | 'Standard Care';
   feedVisibilityMultiplier: number;
@@ -264,6 +265,7 @@ export function evaluatePetTriage(pet: PetIntakeInput): TriageEvaluation {
   const t0 = performance.now();
   const vec = extractPortableFeatureVector(pet);
   const p4 = predictSlowAdoptionProb(triageModelRaw, vec);
+  const adoptionSpeedProbs = predictAdoptionSpeedProbs(triageModelRaw, vec);
   const inferenceMs = Math.round((performance.now() - t0) * 100) / 100;
 
   const careGaps =
@@ -282,21 +284,6 @@ export function evaluatePetTriage(pet: PetIntakeInput): TriageEvaluation {
         ? 'Elevated Priority'
         : 'Standard Care';
   const feedVisibilityMultiplier = urgencyScore >= 62 ? 2.4 : urgencyScore >= 40 ? 1.6 : 1.0;
-
-  // Consistent ordinal speed distribution anchored to exact calibrated p4 (AdoptionSpeed == 4)
-  const rem = Math.max(0.01, 1 - p4);
-  const fastTilt = Math.max(0.05, 1 - p4);
-  const rawBuckets = [
-    0.04 * fastTilt,
-    0.30 * fastTilt,
-    0.38,
-    0.28 + 0.30 * p4,
-  ];
-  const rSum = rawBuckets.reduce((a, b) => a + b, 0);
-  const adoptionSpeedProbs = [
-    ...rawBuckets.map((v) => (v / rSum) * rem),
-    p4,
-  ];
 
   return {
     slowAdoptionProb: p4,

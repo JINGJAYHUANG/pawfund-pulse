@@ -4,6 +4,10 @@ declare module '@sdk/pawfundInference.js' {
     triageBundle: object,
     featureVec: number[],
   ): number;
+  export function predictAdoptionSpeedProbs(
+    triageBundle: object,
+    featureVec: number[],
+  ): number[];
   export function evaluatePhotoCoach(
     coachBundle: object,
     attrMap: object,

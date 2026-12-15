@@ -28,6 +28,7 @@ from ml.schema import generate_synthetic_adoption_df, load_sentiment_features
 from ml.train_photo_coach import run_photo_coach_pipeline
 from ml.train_triage_pipeline import (
     eval_exported_lgbm_binary,
+    eval_exported_multiclass_head,
     extract_portable_features,
     run_triage_pipeline,
 )
@@ -54,19 +55,30 @@ def main() -> None:
     assert bm["gzip_json_bytes"] < 150_000, f"Browser bundle too heavy: {bm['gzip_json_bytes']}"
     assert bm["python_vs_treewalker_max_abs_diff"] < 1e-4
 
-    # 3. Cross-runtime parity check: Python vs real web-sdk/pawfundInference.js ES module!
+    # 3. Cross-runtime parity check: Python vs real web-sdk/pawfundInference.js ES module (binary + 5-class)!
     df_test = generate_synthetic_adoption_df(n_rows=64, seed=999)
     X_test = extract_portable_features(df_test, load_sentiment_features(df_test["PetID"], None)).values
     bundle = json.loads((art / "triage_browser_model.json").read_text(encoding="utf-8"))
     py_preds = eval_exported_lgbm_binary(bundle, X_test)
+    py_speed = eval_exported_multiclass_head(bundle, X_test)
 
     js_script = """
     import fs from 'node:fs';
-    import { extractPortableFeatureVector, predictSlowAdoptionProb } from './web-sdk/pawfundInference.js';
+    import {
+      extractPortableFeatureVector,
+      predictAdoptionSpeedProbs,
+      predictSlowAdoptionProb,
+    } from './web-sdk/pawfundInference.js';
     const bundle = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
     const pets = JSON.parse(fs.readFileSync(0, 'utf8'));
-    const preds = pets.map((p) => predictSlowAdoptionProb(bundle, extractPortableFeatureVector(p)));
-    console.log(JSON.stringify(preds));
+    const out = pets.map((p) => {
+      const vec = extractPortableFeatureVector(p);
+      return {
+        p4: predictSlowAdoptionProb(bundle, vec),
+        speed: predictAdoptionSpeedProbs(bundle, vec),
+      };
+    });
+    console.log(JSON.stringify(out));
     """
     node_out = subprocess.check_output(
         ["node", "--input-type=module", "-e", js_script, str(art / "triage_browser_model.json")],
@@ -74,9 +86,15 @@ def main() -> None:
         input=json.dumps(df_test.to_dict(orient="records")),
         text=True,
     )
-    js_preds = np.array(json.loads(node_out), dtype=np.float64)
+    parsed = json.loads(node_out)
+    js_preds = np.array([row["p4"] for row in parsed], dtype=np.float64)
+    js_speed = np.array([row["speed"] for row in parsed], dtype=np.float64)
     node_diff = float(np.max(np.abs(py_preds - js_preds)))
-    assert node_diff < 1e-6, f"Python vs web-sdk/pawfundInference.js end-to-end drift: {node_diff}"
+    speed_diff = float(np.max(np.abs(py_speed - js_speed)))
+    speed_sum_err = float(np.max(np.abs(js_speed.sum(axis=1) - 1.0)))
+    assert node_diff < 1e-6, f"Python vs web-sdk/pawfundInference.js binary drift: {node_diff}"
+    assert speed_diff < 1e-6, f"Python vs web-sdk/pawfundInference.js 5-class drift: {speed_diff}"
+    assert speed_sum_err < 1e-12, f"5-class probabilities do not sum to 1: {speed_sum_err}"
 
     # 4. Photo-Coach counterfactual ordering check
     coach_ladder = {m["model"]: m for m in coach_rep["baseline_ladder"]}
@@ -112,7 +130,7 @@ def main() -> None:
 
     print(
         f"✅ ALL PAWFUND PULSE PHASE-1 TESTS PASSED | "
-        f"Py↔JS max_diff={node_diff:.2e} | "
+        f"Py↔JS binary_diff={node_diff:.2e} speed5_diff={speed_diff:.2e} | "
         f"BrowserLGBM={bm['gzip_json_bytes']/1024:.1f} KB gz ({bm['auc_retention_vs_full_ensemble_pct']}% AUC retained) | "
         f"Cost/1k users=${econ['monthly_costs_usd']['total_infra_and_ai_cost_per_1k_users']:.2f}/mo"
     )
