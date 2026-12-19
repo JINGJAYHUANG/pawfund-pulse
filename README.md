@@ -1,5 +1,7 @@
 # PawFund Pulse — Zero-Server-Cost ML Care-Milestone Fundraising for PetFinder.my
 
+**Live Links:** [Live Interactive Portal (Cloudflare Pages)](https://pawfund-pulse.pages.dev/) · [Embeddable Widget JS](https://pawfund-pulse.pages.dev/widget.js) · [1080p Preview Walkthrough (YouTube)](https://www.youtube.com/watch?v=eQFxo0CpUG8)
+
 **PawFund Pulse** is an open-source, purely digital, client-side ML fundraising and photo-coaching engine built for **PetFinder.my — AI Fur Good**.
 
 Instead of a static "Donate Now" button or costly cloud LLM chains that burn more in API fees than shelters raise, PawFund Pulse runs compact, rigorously validated machine learning models **100% client-side in the user's browser (`$0.00` inference cost, `7.1 KB` gzipped tree + 5-class softmax bundle)**:
